@@ -1,79 +1,110 @@
 from django.contrib import admin
-from django.contrib.auth.models import Group
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.contrib.auth.models import Group
 
-from .models import Category, Location, Post, User
+from .models import Category, Comment, Location, Post, User
 
 admin.site.unregister(User)
+admin.site.unregister(Group)
 
 
-# Можно лучше:
-# Можно рассказать студентам об админке пользователя, что
-# admin.ModelAdmin не подходит для модели User и нужно использовать
-# UserAdmin из django.contrib.auth.admin, можно импортировать его
-# как as BaseUserAdmin, тогда в ней будут возможности стандартной админки
-# пользователя + мы сможем её изменять и выводить свои поля к примеру
-# кол-во постов у пользователя.
+class PaginationMixin:
+    list_per_page = 20
+    list_max_show_all = 200
+
+
+class HidePublishedMixin:
+    actions = ('hide_selected',)
+
+    @admin.action(description='Скрыть выбранные записи')
+    def hide_selected(self, request, queryset):
+        field_names = {field.name for field in self.model._meta.fields}
+        if 'is_published' not in field_names:
+            self.message_user(
+                request,
+                (
+                    'Для этой модели нет поля is_published — '
+                    'массовое скрытие не выполнено.'
+                ),
+                level='warning',
+            )
+            return
+
+        updated = queryset.update(is_published=False)
+        self.message_user(request, f'Скрыто записей: {updated}.')
+
+
 @admin.register(User)
-class UserAdmin(BaseUserAdmin):
-    list_display = ('id', 'username', 'email', 'first_name',
-                    'last_name', 'posts_count')
+class UserAdmin(PaginationMixin, BaseUserAdmin):
+    list_display = (
+        'id',
+        'username',
+        'email',
+        'first_name',
+        'last_name',
+        'posts_count',
+    )
     search_fields = ('username', 'email')
     list_filter = ('username', 'email')
-    # Можно рассказать как указать другое поле для ссылки на объект,
-    # а не первое в list_display, а то и несколько полей, вдь это перечисление.
     list_display_links = ('username', 'id')
     fieldsets = (
         (None, {'fields': ('username', 'email', 'password')}),
-        ('Личная информация', {'fields': ('first_name', 'last_name')})
+        ('Личная информация', {'fields': ('first_name', 'last_name')}),
     )
 
-    # Можно лучше:
-    # Для того чтобы изменить описание можно использовать декоратор
     @admin.display(description='Постов у пользователя')
     def posts_count(self, obj):
         return obj.posts.count()
 
 
-# Можно лучше:
-# Можно рассказать о декораторе для регистрации админок.
 @admin.register(Post)
-class PostAdmin(admin.ModelAdmin):
-    search_fields = ('text', )
-    list_display = ('id', 'title', 'author', 'text', 'category',
-                    'pub_date', 'location', 'is_published', 'created_at')
+class PostAdmin(HidePublishedMixin, PaginationMixin, admin.ModelAdmin):
+    search_fields = ('text',)
+    list_display = (
+        'id',
+        'title',
+        'author',
+        'text',
+        'category',
+        'pub_date',
+        'location',
+        'is_published',
+        'created_at',
+    )
     list_display_links = ('title',)
     list_editable = ('category', 'is_published', 'location')
-    list_filter = ('created_at', )
+    list_filter = ('created_at',)
     empty_value_display = '-пусто-'
 
 
 @admin.register(Category)
-class CategoryAdmin(admin.ModelAdmin):
-    search_fields = ('title', )
-    list_display = ('pk', 'title', 'description', 'slug',
-                    'is_published', 'created_at')
+class CategoryAdmin(HidePublishedMixin, PaginationMixin, admin.ModelAdmin):
+    search_fields = ('title',)
+    list_display = (
+        'pk',
+        'title',
+        'description',
+        'slug',
+        'is_published',
+        'created_at',
+    )
     list_editable = ('slug', 'is_published')
-    list_filter = ('created_at', )
+    list_filter = ('created_at',)
     empty_value_display = '-пусто-'
 
 
 @admin.register(Location)
-class LocationAdmin(admin.ModelAdmin):
-    search_fields = ('name', )
+class LocationAdmin(HidePublishedMixin, PaginationMixin, admin.ModelAdmin):
+    search_fields = ('name',)
     list_display = ('pk', 'name', 'is_published', 'created_at')
-    list_editable = ('is_published', )
-    list_filter = ('created_at', )
+    list_editable = ('is_published',)
+    list_filter = ('created_at',)
     empty_value_display = '-пусто-'
 
 
-# Можно лучше:
-# Так же можно рассказать, как убрать раздел групп, из админки,
-# нужно импортировать её и выполнить следующий код:
-admin.site.unregister(Group)
-
-# Можно лучше:
-# Можно написать полноценные классы ModelAdmin.
-
-# Надо исправить:
-# Все (Category, Location, Post) модели должны быть зарегистрированы.
+@admin.register(Comment)
+class CommentAdmin(HidePublishedMixin, PaginationMixin, admin.ModelAdmin):
+    list_display = ('id', 'author', 'post', 'created_at', 'text')
+    search_fields = ('text', 'author__username', 'post__title')
+    list_filter = ('created_at',)
+    empty_value_display = '-пусто-'

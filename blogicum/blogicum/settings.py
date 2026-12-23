@@ -5,9 +5,14 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = 'django-insecure-7j0im5m7w%#67+zbr*3h2c$k1t26vlayv81h^x@pnr=v1g^*75'
 
-DEBUG = True
+DEBUG = os.getenv('DJANGO_DEBUG', 'False').lower() in (
+    '1',
+    'true',
+    'yes')
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = os.getenv(
+    'DJANGO_ALOWED_HOSTS', '127.0.0.1,localhost'
+).split(',')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -83,7 +88,7 @@ LANGUAGE_CODE = 'ru-RU'
 # Можно лучше:
 # Так же предлагаем найти тут свой город или Москву -
 # https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
-TIME_ZONE = 'Asia/Irkutsk'
+TIME_ZONE = 'Europe/Samara'
 
 USE_I18N = True
 

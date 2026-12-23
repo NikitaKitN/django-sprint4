@@ -156,6 +156,17 @@ def post_delete(request, post_id):
 @login_required
 def add_comment(request, post_id):
     post = get_object_or_404(Post, id=post_id)
+    is_public = (
+        post.is_published
+        and post.pub_date <= now()
+        and post.category is not None
+        and post.category.is_published
+    )
+    if not is_public:
+        if request.user == post.author:
+            return redirect('blog:post_detail', post_id=post.id)
+        return redirect('blog:index')
+
     form = CommentForm(request.POST or None)
     if form.is_valid():
         comment = form.save(commit=False)
@@ -163,6 +174,7 @@ def add_comment(request, post_id):
         comment.author = request.user
         comment.save()
         return redirect('blog:post_detail', post_id=post.id)
+
     comments = post.comments.select_related('author')
     return render(
         request,

@@ -4,6 +4,7 @@ from django.db import models
 from core.constants import FIELDS_MAX_LENGTH, STR_LENGTH
 from core.models import PublishedAndCreatedAt
 
+
 User = get_user_model()
 
 
@@ -59,6 +60,7 @@ class Post(PublishedAndCreatedAt):
     text = models.TextField('Текст')
     pub_date = models.DateTimeField(
         'Дата и время публикации',
+        blank=True,
         # Надо исправить:
         # Для поля pub_date нужен help_text на русском.
         help_text='Если установить дату и время в будущем — '
@@ -100,6 +102,7 @@ class Post(PublishedAndCreatedAt):
     # Надо исправить:
     # Так как у поста, мы переопределяем сортировку, то наследовать
     # мету от родителя не нужно.
+
     class Meta:
         # Можно лучше:
         # Можно сделать один в мете related_name по умолчанию
